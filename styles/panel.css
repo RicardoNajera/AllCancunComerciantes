@@ -1568,6 +1568,35 @@
   opacity: 0.7;
 }
 
+/* Eliminar el negocio: opción discreta al final de Ajustes.
+   Sin fondo, sin relieve y en gris: existe, pero no invita a tocarla. */
+.aj-quiet {
+  display: block;
+  margin: var(--space-2) auto 0;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.66;
+  cursor: pointer;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.aj-quiet:active,
+.aj-quiet.is-armed {
+  opacity: 1;
+  color: #ff8f8f;
+}
+
+.aj-quiet[disabled] {
+  opacity: 0.4;
+  cursor: progress;
+}
+
 
 /* ==========================================================================
    Formularios (alta y edición)

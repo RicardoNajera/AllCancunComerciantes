@@ -96,6 +96,16 @@ export function ajustesHTML({ negocio, nombreCuenta = "", email = "" }) {
           <span class="aj-edit__ico" aria-hidden="true">${ico.pencil}</span>
           ${escape(content.ajustes.editCta || content.edit)}
         </button>
+
+        ${
+          /* Si el negocio no está publicado (borrador o recién eliminado),
+             aquí está el botón para volver a publicarlo. */
+          String(negocio?.estado || "") !== "activo" && negocio?.id
+            ? `<button type="button" class="cm-btn aj-edit" data-cm-publicar>
+                 <span>${escape(content.publishCta)}</span>
+               </button>`
+            : ""
+        }
       </section>
 
       <section class="aj-group">
@@ -122,6 +132,16 @@ export function ajustesHTML({ negocio, nombreCuenta = "", email = "" }) {
       </button>
 
       <p class="aj-foot">${escape(content.ajustes.version)}</p>
+
+      ${
+        /* Baja del negocio: hasta abajo, en gris y sin relieve. No invita
+           a tocarla; existe para quien de verdad ya no quiere su tienda. */
+        negocio?.id
+          ? `<button type="button" class="aj-quiet" data-cm-eliminar-negocio>
+               <span data-cm-eliminar-label>${escape(content.ajustes.deleteCta)}</span>
+             </button>`
+          : ""
+      }
 
       <p class="cm-msg" data-cm-msg role="status" hidden></p>
     </div>`;

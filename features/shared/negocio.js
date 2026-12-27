@@ -158,6 +158,26 @@ export async function publicarNegocio(negocioId) {
   return { negocio: data || null, error: error?.message || null };
 }
 
+/**
+ * Elimina el negocio para el público: lo regresa a 'borrador', así que deja
+ * de verse en la app y solo lo ve su dueño. No se borra nada: productos,
+ * fotos y pedidos quedan intactos y se puede volver a publicar cuando
+ * quiera (botón "Publicar mi negocio" en Ajustes).
+ */
+export async function eliminarNegocio(negocioId) {
+  const supabase = await getSupabase();
+  if (!supabase || !negocioId) return { negocio: null, error: "Sin sesión." };
+
+  const { data, error } = await supabase
+    .from("negocios")
+    .update({ estado: "borrador" })
+    .eq("id", negocioId)
+    .select(NEGOCIO_FIELDS)
+    .maybeSingle();
+
+  return { negocio: data || null, error: error?.message || null };
+}
+
 /* ---- Slug ---- */
 
 /** Espeja la función generar_slug() de Postgres. */

@@ -202,6 +202,13 @@ export const content = {
     pauseHint: "Dejas de aparecer en la app. Puedes reactivarlo.",
     editCta: "Editar",
     notSet: "Sin definir",
+
+    /* Eliminar el negocio: opción discreta, al final de Ajustes.
+       Requiere dos toques. Es una baja reversible: no se borra nada. */
+    deleteCta: "Eliminar mi negocio",
+    deleteArm: "Toca otra vez para eliminarlo",
+    deleteDone: "Tu negocio ya no aparece en la app. Si lo quieres de vuelta, toca “Publicar mi negocio”.",
+    deleteError: "No se pudo eliminar tu negocio.",
   },
 
   settingsLabel: "Ajustes de cuenta",

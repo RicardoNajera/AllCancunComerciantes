@@ -27,6 +27,7 @@ import {
   actualizarProducto,
   alternarDisponible,
   borrarProducto,
+  eliminarNegocio,
   guardarFotoNegocio,
   guardarFotoProducto,
 } from "../shared/negocio.js";
@@ -610,6 +611,57 @@ export async function mountPanel(root, { session, onSignedOut, topbar } = {}) {
 
     root.querySelectorAll("[data-cm-editar-negocio]").forEach((row) => {
       on(row, "click", () => openFormNegocio(negocio));
+    });
+
+    /* Volver a publicar (solo aparece si el negocio no está visible) */
+    on(root.querySelector("[data-cm-publicar]"), "click", async (ev) => {
+      const btn = ev.currentTarget;
+      btn.setAttribute("disabled", "true");
+      const { error } = await publicarNegocio(negocio.id);
+      if (error) {
+        showMsg(root, error);
+        btn.removeAttribute("disabled");
+        return;
+      }
+      await render();
+      showMsg(root, content.publishDone, "ok");
+    });
+
+    /* Eliminar el negocio: dos toques, 3 s para confirmar (igual que salir).
+       Es una baja reversible: pasa a 'suspendido' y no se borra nada. */
+    let armadoBaja = false;
+    let timerBaja = null;
+    const baja = root.querySelector("[data-cm-eliminar-negocio]");
+    const bajaLabel = root.querySelector("[data-cm-eliminar-label]");
+
+    on(baja, "click", async () => {
+      if (!armadoBaja) {
+        armadoBaja = true;
+        baja.classList.add("is-armed");
+        if (bajaLabel) bajaLabel.textContent = content.ajustes.deleteArm;
+        clearTimeout(timerBaja);
+        timerBaja = setTimeout(() => {
+          armadoBaja = false;
+          baja.classList.remove("is-armed");
+          if (bajaLabel) bajaLabel.textContent = content.ajustes.deleteCta;
+        }, 3000);
+        return;
+      }
+
+      clearTimeout(timerBaja);
+      baja.setAttribute("disabled", "true");
+      const { error } = await eliminarNegocio(negocio.id);
+      if (error) {
+        showMsg(root, `${content.ajustes.deleteError} ${error}`);
+        baja.removeAttribute("disabled");
+        armadoBaja = false;
+        baja.classList.remove("is-armed");
+        if (bajaLabel) bajaLabel.textContent = content.ajustes.deleteCta;
+        return;
+      }
+
+      await render();
+      showMsg(root, content.ajustes.deleteDone, "ok");
     });
   }
 
