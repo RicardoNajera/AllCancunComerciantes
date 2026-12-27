@@ -1801,7 +1801,7 @@ select.cm-input {
    - Se esconde cuando hay un diálogo o el menú lateral abierto.
    ========================================================================== */
 
-.install-pill {
+.install-button {
   position: fixed;
   left: 50%;
   bottom: calc(var(--safe-bottom) + 16px);
@@ -1829,44 +1829,50 @@ select.cm-input {
   transition: transform 160ms var(--ease-out), opacity 200ms var(--ease-out);
 }
 
-.install-pill[hidden] {
+.install-button[hidden] {
   display: none;
 }
 
-.install-pill svg {
+.install-button svg {
   width: 18px;
   height: 18px;
   flex: 0 0 auto;
 }
 
-.install-pill__label {
+.install-button__label {
   padding-top: 1px;
 }
 
-.install-pill__fiesta {
+.install-button__fiesta {
   display: none;
   font-size: 0.95rem;
   line-height: 1;
 }
 
-.install-pill:active {
+.install-button:active {
   transform: translateX(-50%) scale(0.96);
 }
 
 @media (hover: hover) {
-  .install-pill:hover {
+  .install-button:hover {
     color: #c4faf3;
     border-color: rgba(47, 214, 196, 0.7);
   }
 }
 
-.install-pill:focus-visible {
+.install-button:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(47, 214, 196, 0.28);
 }
 
+/* "No mostrar de nuevo" (igual que All Cancún) */
+.install-button.is-optional-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* --- Navidad: guirnalda, árbol y brillo --- */
-.install-pill.is-navidad {
+.install-button.is-navidad {
   border-color: rgba(255, 214, 102, 0.6);
   background:
     radial-gradient(circle, rgba(255, 226, 140, 0.95) 0 1.7px, transparent 2.2px) 0 6px / 22px 7px repeat-x,
@@ -1878,16 +1884,16 @@ select.cm-input {
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
-.install-pill.is-navidad svg {
+.install-button.is-navidad svg {
   color: #ffd98a;
 }
 
-.install-pill.is-navidad .install-pill__fiesta {
+.install-button.is-navidad .install-button__fiesta {
   display: inline-block;
   animation: instalar-arbol 3.6s ease-in-out infinite;
 }
 
-.install-pill.is-navidad::after {
+.install-button.is-navidad::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1898,7 +1904,7 @@ select.cm-input {
   pointer-events: none;
 }
 
-.install-pill.is-navidad::before {
+.install-button.is-navidad::before {
   content: "";
   position: absolute;
   top: 0;
@@ -1930,10 +1936,10 @@ select.cm-input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .install-pill,
-  .install-pill.is-navidad::before,
-  .install-pill.is-navidad::after,
-  .install-pill.is-navidad .install-pill__fiesta {
+  .install-button,
+  .install-button.is-navidad::before,
+  .install-button.is-navidad::after,
+  .install-button.is-navidad .install-button__fiesta {
     animation: none;
     transition: none;
   }
@@ -1945,8 +1951,8 @@ body.tiene-instalar .app-screen {
 }
 
 /* Se esconde cuando hay menú lateral o un diálogo abierto */
-body:has([data-cm-drawer].is-open) .install-pill,
-body:has([data-cm-overlay].is-open) .install-pill {
+body:has([data-cm-drawer].is-open) .install-button,
+body:has([data-cm-overlay].is-open) .install-button {
   opacity: 0;
   pointer-events: none;
 }
@@ -2079,6 +2085,30 @@ body:has([data-cm-overlay].is-open) .install-pill {
 
 .install-sheet__cta:active {
   transform: scale(0.98);
+}
+
+/* Pasos que en realidad son un impedimento (diagnose) */
+.install-sheet__steps li.is-warning::before {
+  content: "!";
+  background: rgba(255, 138, 128, 0.18);
+  color: #ff8a80;
+  font-size: 12px;
+}
+
+.install-sheet__later {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+body.is-install-open {
+  overflow: hidden;
 }
 
 /* Login */
