@@ -818,6 +818,39 @@
   margin-top: var(--space-5);
 }
 
+/* --- Fotos dentro del formulario "Editar datos" ---
+   La portada ocupa el ancho y el logo va a su lado: el comerciante toca
+   cualquiera de las dos para cambiarla, sin salir del formulario. */
+.cm-form__fotos {
+  margin-bottom: var(--space-4);
+}
+
+.cm-form__fotos-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+}
+
+.cm-form__fotos-line {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.cm-form__fotos-line .cm-photo-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cm-form__fotos-line .cm-photo-btn--logo {
+  flex: 0 0 auto;
+}
+
+.cm-form__fotos-line .cm-photo--cover {
+  aspect-ratio: 16 / 7;
+}
+
 /* ==========================================================================
    Chips de categoría y lista de datos
    ========================================================================== */

@@ -402,26 +402,59 @@ export async function mountPanel(root, { session, onSignedOut, topbar } = {}) {
     wireFotosNegocio(negocio);
   }
 
+  /* Sube una foto del negocio (portada o logo): comprime en el teléfono,
+     pide URL firmada, sube al bucket y guarda la URL en la base. La usan
+     la pestaña Tienda y el formulario de "Editar datos". */
+  async function subirFotoNegocio(negocio, tipo, file) {
+    /* 1. Comprimir en el teléfono: 4 MB → ~250 KB */
+    const { blob, error: errorCompresion, ancho, alto } = await comprimirImagen(file, tipo);
+    if (errorCompresion || !blob) {
+      return { error: errorCompresion || "No se pudo preparar la foto." };
+    }
+
+    /* El comerciante ve cuánto pesa de verdad: si son 3 MB, se entera
+       al momento y no culpa a la app de la espera. */
+    showMsg(root, `Subiendo foto (${pesoTexto(blob.size)})…`, "info");
+
+    /* 2. Pedir URL firmada y subir */
+    const ruta = rutaFoto({ tipo, duenoId: userId, extension: "webp" });
+    const { url, error: errorSubida } = await subirFoto(blob, ruta);
+    if (errorSubida || !url) {
+      return { error: errorSubida || "No se pudo subir la foto." };
+    }
+
+    /* 3. Guardar la URL en la base */
+    const { error: errorGuardado } = await guardarFotoNegocio(negocio.id, tipo, url);
+    if (errorGuardado) return { error: errorGuardado };
+
+    return { url, peso: blob.size, medidas: `${ancho}×${alto}` };
+  }
+
+  /* Una URL guardada en la base puede apuntar a un archivo que ya no
+     existe. Sin esto se vería el icono de imagen rota del navegador,
+     que parece un fallo de la app. Se sustituye por el recuadro
+     punteado, que dice "falta la foto" con palabras. */
+  function cuidarImagenesRotas(contenedor) {
+    contenedor.querySelectorAll("img[data-cm-foto-fallback]").forEach((img) => {
+      on(img, "error", () => {
+        const caja = img.parentElement;
+        if (!caja) return;
+        const texto = img.dataset.cmFotoFallback || "";
+        caja.classList.remove("has-image");
+        caja.setAttribute("role", "img");
+        caja.setAttribute("aria-label", texto);
+        caja.innerHTML = `
+          <span class="cm-photo__ico" aria-hidden="true">${ico.camera}</span>
+          <span class="cm-photo__label">${escape(texto)}</span>`;
+      });
+    });
+  }
+
   function wireFotosNegocio(negocio) {
     const input = root.querySelector("[data-cm-foto-input]");
     if (!input) return;
 
-    /* Una URL guardada en la base puede apuntar a un archivo que ya no
-       existe. Sin esto se vería el icono de imagen rota del navegador,
-       que parece un fallo de la app. Se sustituye por el recuadro
-       punteado, que dice "falta la foto" con palabras. */
-    root.querySelectorAll("img[data-cm-foto-fallback]").forEach((img) => {
-      on(img, "error", () => {
-        const caja = img.parentElement;
-        if (!caja) return;
-        caja.classList.remove("has-image");
-        caja.setAttribute("role", "img");
-        caja.setAttribute("aria-label", img.dataset.cmFotoFallback || "");
-        caja.innerHTML = `
-          <span class="cm-photo__ico" aria-hidden="true">${ico.camera}</span>
-          <span class="cm-photo__label">${escape(img.dataset.cmFotoFallback || "")}</span>`;
-      });
-    });
+    cuidarImagenesRotas(root);
 
     let tipo = "portada";
 
@@ -443,37 +476,67 @@ export async function mountPanel(root, { session, onSignedOut, topbar } = {}) {
       showMsg(root, "", "info");
 
       try {
-        /* 1. Comprimir en el teléfono: 4 MB → ~250 KB */
-        const { blob, error: errorCompresion, ancho, alto } = await comprimirImagen(file, tipo);
-        if (errorCompresion) {
-          showMsg(root, errorCompresion);
+        const res = await subirFotoNegocio(negocio, tipo, file);
+        if (res.error) {
+          showMsg(root, res.error);
           return;
         }
-        const medidas = `${ancho}×${alto}`;
-
-        /* El comerciante ve cuánto pesa de verdad: si son 3 MB, se
-           entera al momento y no culpa a la app de la espera. */
-        showMsg(root, `Subiendo foto (${pesoTexto(blob.size)})…`, "info");
-
-        /* 2. Pedir URL firmada y subir */
-        const ruta = rutaFoto({ tipo, duenoId: userId, extension: "webp" });
-        const { url, error: errorSubida } = await subirFoto(blob, ruta);
-        if (errorSubida || !url) {
-          showMsg(root, errorSubida || "No se pudo subir la foto.");
-          return;
-        }
-
-        /* 3. Guardar la URL en la base */
-        const { error: errorGuardado } = await guardarFotoNegocio(negocio.id, tipo, url);
-        if (errorGuardado) {
-          showMsg(root, errorGuardado);
-          return;
-        }
-
         /* Se dice el peso y las medidas finales: así el comerciante
            comprueba que la foto quedó ligera sin ir a Cloudflare. */
-        showMsg(root, `Foto lista: ${pesoTexto(blob.size)} · ${medidas} px`, "ok");
+        showMsg(root, `Foto lista: ${pesoTexto(res.peso)} · ${res.medidas} px`, "ok");
         render();
+      } finally {
+        if (boton) boton.removeAttribute("disabled");
+        input.value = "";
+      }
+    });
+  }
+
+  /* Fotos dentro del formulario de "Editar datos": portada y logo se
+     cambian con un toque y se guardan al instante, sin salir del
+     formulario ni perder lo que ya se escribió. */
+  function wireFotosFormulario(negocio, form) {
+    const input = form.querySelector("[data-cm-form-foto-input]");
+    if (!input) return;
+
+    cuidarImagenesRotas(form);
+
+    let tipo = "portada";
+
+    form.querySelectorAll("[data-cm-form-foto]").forEach((btn) => {
+      on(btn, "click", () => {
+        tipo = btn.dataset.cmFormFoto === "logo" ? "logo" : "portada";
+        input.value = "";
+        input.click();
+      });
+    });
+
+    on(input, "change", async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+
+      const boton = form.querySelector(`[data-cm-form-foto="${tipo}"]`);
+      if (boton) boton.setAttribute("disabled", "true");
+      showMsg(root, "", "info");
+
+      try {
+        const res = await subirFotoNegocio(negocio, tipo, file);
+        if (res.error) {
+          showMsg(root, res.error);
+          return;
+        }
+
+        /* Vista previa al instante en la misma ranura */
+        const caja = boton?.querySelector(".cm-photo");
+        if (caja) {
+          const etiqueta = tipo === "logo" ? content.tienda.logoLabel : content.tienda.coverLabel;
+          caja.classList.add("has-image");
+          caja.removeAttribute("role");
+          caja.removeAttribute("aria-label");
+          caja.innerHTML = `<img class="cm-photo__img" src="${escape(res.url)}" alt="${escape(etiqueta)}" />`;
+        }
+
+        showMsg(root, `Foto lista: ${pesoTexto(res.peso)} · ${res.medidas} px`, "ok");
       } finally {
         if (boton) boton.removeAttribute("disabled");
         input.value = "";
@@ -557,6 +620,9 @@ export async function mountPanel(root, { session, onSignedOut, topbar } = {}) {
 
     root.innerHTML = negocioFormHTML({ negocio });
     const form = root.querySelector("[data-cm-form-negocio]");
+
+    /* Al editar, portada y logo se pueden cambiar aquí mismo. */
+    if (negocio) wireFotosFormulario(negocio, form);
 
     on(root.querySelector("[data-cm-cancelar]"), "click", () => {
       tab = "tienda";
