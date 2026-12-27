@@ -23,6 +23,10 @@ import {
   actualizarNegocio,
   publicarNegocio,
   getProductos,
+  getCategorias,
+  crearCategoria,
+  renombrarCategoria,
+  borrarCategoria,
   crearProducto,
   actualizarProducto,
   alternarDisponible,
@@ -232,13 +236,15 @@ export async function mountPanel(root, { session, onSignedOut, topbar } = {}) {
     /* Con negocio: cabecera + pestaña + barra inferior */
     const productos =
       tab === "menu" ? (await getProductos(negocio.id)).productos : [];
+    const categorias =
+      tab === "menu" ? (await getCategorias(negocio.id)).categorias : [];
     const perfil = profile;
 
     await salirDelSplash();
     paintTopbar(negocio, perfil);
 
     closeMenu();
-    paintTab(negocio, productos, perfil);
+    paintTab(negocio, productos, perfil, categorias);
   }
 
   /* Funde la transición de carga antes de mostrar contenido. Si el sistema
@@ -343,10 +349,10 @@ export async function mountPanel(root, { session, onSignedOut, topbar } = {}) {
   }
 
   /* ---------- Pestaña activa ---------- */
-  function paintTab(negocio, productos, profile) {
+  function paintTab(negocio, productos, profile, categorias = []) {
     if (tab === "menu") {
-      root.innerHTML = menuHTML({ productos });
-      wireMenu(negocio, productos);
+      root.innerHTML = menuHTML({ productos, categorias });
+      wireMenu(negocio, productos, categorias);
       return;
     }
 
@@ -546,17 +552,111 @@ export async function mountPanel(root, { session, onSignedOut, topbar } = {}) {
   }
 
   /* ---------- Cableado: Menú ---------- */
-  function wireMenu(negocio, productos = []) {
+  function wireMenu(negocio, productos = [], categorias = []) {
     root.querySelectorAll("[data-cm-nuevo-producto]").forEach((btn) => {
-      on(btn, "click", () => openFormProducto(negocio.id));
+      on(btn, "click", () => openFormProducto(negocio.id, null, categorias));
     });
 
     /* Editar: se busca el producto por id en la lista que ya está en memoria */
     root.querySelectorAll("[data-cm-edit]").forEach((btn) => {
       on(btn, "click", () => {
         const producto = productos.find((p) => p.id === btn.dataset.cmEdit);
-        if (producto) openFormProducto(negocio.id, producto);
+        if (producto) openFormProducto(negocio.id, producto, categorias);
       });
+    });
+
+    /* ---------- Categorías: el dueño las crea y las nombra a su gusto ---------- */
+    const formCat = root.querySelector("[data-cm-cat-form]");
+    const inputCat = formCat?.querySelector('input[name="nombre"]');
+    const btnCatSubmit = formCat?.querySelector("[data-cm-cat-submit]");
+    const btnCatDel = formCat?.querySelector("[data-cm-cat-del]");
+    let categoriaEditando = null; // id de la categoría en edición; null = nueva
+
+    const abrirFormCat = (categoria = null) => {
+      if (!formCat || !inputCat) return;
+      categoriaEditando = categoria?.id || null;
+      formCat.hidden = false;
+      inputCat.value = categoria?.nombre || "";
+      if (btnCatSubmit) {
+        btnCatSubmit.textContent = "";
+        btnCatSubmit.innerHTML = `<span>${escape(
+          categoria ? content.menu.categorySaveEdit : content.menu.categorySave
+        )}</span>`;
+      }
+      if (btnCatDel) {
+        btnCatDel.hidden = !categoria;
+        btnCatDel.classList.remove("is-armed");
+        btnCatDel.innerHTML = `<span>${escape(content.menu.categoryDelete)}</span>`;
+      }
+      showMsg(root, "", "info");
+      inputCat.focus();
+      inputCat.select?.();
+    };
+
+    const cerrarFormCat = () => {
+      if (!formCat) return;
+      formCat.hidden = true;
+      categoriaEditando = null;
+      if (inputCat) inputCat.value = "";
+    };
+
+    on(root.querySelector("[data-cm-nueva-categoria]"), "click", () => abrirFormCat(null));
+
+    root.querySelectorAll("[data-cm-cat-edit]").forEach((btn) => {
+      on(btn, "click", () => {
+        const cat = categorias.find((c) => c.id === btn.dataset.cmCatEdit);
+        abrirFormCat(cat || null);
+      });
+    });
+
+    on(formCat?.querySelector("[data-cm-cat-cancel]"), "click", cerrarFormCat);
+
+    on(formCat, "submit", async (ev) => {
+      ev.preventDefault();
+      const nombre = String(inputCat?.value || "").trim();
+      if (nombre.length < 2) {
+        showMsg(root, "Escribe un nombre de 2 a 40 letras.");
+        inputCat?.focus();
+        return;
+      }
+      btnCatSubmit?.setAttribute("disabled", "true");
+      const { error } = categoriaEditando
+        ? await renombrarCategoria(categoriaEditando, nombre)
+        : await crearCategoria(negocio.id, nombre);
+      if (error) {
+        showMsg(root, error);
+        btnCatSubmit?.removeAttribute("disabled");
+        return;
+      }
+      await render();
+    });
+
+    /* Eliminar categoría: dos toques. Los productos pasan a "Sin categoría". */
+    let armadaBaja = false;
+    let timerBajaCat = null;
+    on(btnCatDel, "click", async () => {
+      if (!categoriaEditando) return;
+      if (!armadaBaja) {
+        armadaBaja = true;
+        btnCatDel.classList.add("is-armed");
+        btnCatDel.innerHTML = `<span>${escape(content.menu.categoryDeleteArm)}</span>`;
+        clearTimeout(timerBajaCat);
+        timerBajaCat = setTimeout(() => {
+          armadaBaja = false;
+          btnCatDel.classList.remove("is-armed");
+          btnCatDel.innerHTML = `<span>${escape(content.menu.categoryDelete)}</span>`;
+        }, 3000);
+        return;
+      }
+      clearTimeout(timerBajaCat);
+      btnCatDel.setAttribute("disabled", "true");
+      const { error } = await borrarCategoria(categoriaEditando);
+      if (error) {
+        showMsg(root, error);
+        btnCatDel.removeAttribute("disabled");
+        return;
+      }
+      await render();
     });
 
     root.querySelectorAll("[data-cm-toggle]").forEach((btn) => {
@@ -715,11 +815,11 @@ export async function mountPanel(root, { session, onSignedOut, topbar } = {}) {
   }
 
   /* ---------- Formulario: producto ---------- */
-  function openFormProducto(negocioId, producto = null) {
+  function openFormProducto(negocioId, producto = null, categorias = []) {
     reset();
     if (topbar) topbar.hidden = true;
 
-    root.innerHTML = productoFormHTML({ producto });
+    root.innerHTML = productoFormHTML({ producto, categorias });
     const form = root.querySelector("[data-cm-form-producto]");
 
     /* La foto se elige antes de guardar pero se sube al enviar: así el

@@ -5,9 +5,10 @@
 import { escape } from "../shared/escape.js";
 import { content, ico } from "./content.js";
 
-export function productoFormHTML({ producto = null } = {}) {
+export function productoFormHTML({ producto = null, categorias = [] } = {}) {
   const esEdicion = Boolean(producto);
   const v = (campo) => (producto ? escape(producto[campo] || "") : "");
+  const cats = Array.isArray(categorias) ? categorias : [];
 
   /* precio_centavos (3550) → "35.50" para que se pueda editar como texto */
   const precioTexto = producto
@@ -71,6 +72,31 @@ export function productoFormHTML({ producto = null } = {}) {
           content.productFields.precio.hint
         )}</span>
       </label>
+
+      ${
+        /* Categoría: solo aparece si el negocio ya creó las suyas */
+        cats.length
+          ? `<label class="cm-field">
+               <span class="cm-field__label">${escape(
+                 content.productFields.categoria.label
+               )}</span>
+               <select class="cm-input" name="categoria_id">
+                 <option value="">${escape(content.productFields.categoria.none)}</option>
+                 ${cats
+                   .map(
+                     (c) =>
+                       `<option value="${escape(c.id)}"${
+                         producto && producto.categoria_id === c.id ? " selected" : ""
+                       }>${escape(c.nombre)}</option>`
+                   )
+                   .join("")}
+               </select>
+               <span class="cm-field__hint">${escape(
+                 content.productFields.categoria.hint
+               )}</span>
+             </label>`
+          : ""
+      }
 
       <label class="cm-field">
         <span class="cm-field__label">${escape(

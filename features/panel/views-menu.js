@@ -9,42 +9,113 @@ import { photoSlot, productsCount, precioTexto } from "./bits.js";
 
 /* ==========================================================================
    Pestaña: Menú
+   El dueño ordena su tienda a su criterio: crea sus categorías con el
+   nombre que quiera y mete sus productos en ellas. Si no hay categorías,
+   el menú se ve como siempre (lista plana).
    ========================================================================== */
 
-export function menuHTML({ productos = [] }) {
+export function menuHTML({ productos = [], categorias = [] } = {}) {
   const total = productos.length;
+  const cats = Array.isArray(categorias) ? categorias : [];
+  const usaCategorias = cats.length > 0;
+
+  let cuerpo;
+  if (total === 0) {
+    cuerpo = `<div class="cm-empty">
+                <span class="cm-empty__ico" aria-hidden="true">${ico.menu}</span>
+                <h2 class="cm-empty__title">${escape(content.menu.empty)}</h2>
+                <p class="cm-empty__lead">${escape(content.menu.emptyLead)}</p>
+                <button type="button" class="cm-btn" data-cm-nuevo-producto>
+                  ${ico.plus}<span>${escape(content.menu.cta)}</span>
+                </button>
+              </div>`;
+  } else if (!usaCategorias) {
+    cuerpo = `<ul class="cm-prods">${productos.map(prodHTML).join("")}</ul>`;
+  } else {
+    const ids = new Set(cats.map((c) => c.id));
+    const sueltos = productos.filter((p) => !p.categoria_id || !ids.has(p.categoria_id));
+
+    cuerpo = `
+      ${cats
+        .map((c) => {
+          const suyos = productos.filter((p) => p.categoria_id === c.id);
+          return `
+            <section class="cm-cat" data-cm-cat-id="${escape(c.id)}">
+              <div class="cm-cat__head">
+                <h2 class="cm-cat__name">${escape(c.nombre)}</h2>
+                <span class="cm-cat__count">${escape(String(suyos.length))}</span>
+                <button type="button" class="cm-icon-btn" data-cm-cat-edit="${escape(c.id)}"
+                  aria-label="${escape(content.menu.categoryEditAria)}">${ico.pencil}</button>
+              </div>
+              ${
+                suyos.length
+                  ? `<ul class="cm-prods">${suyos.map(prodHTML).join("")}</ul>`
+                  : `<p class="cm-cat__empty">${escape(content.menu.categoryEmpty)}</p>`
+              }
+            </section>`;
+        })
+        .join("")}
+      ${
+        sueltos.length
+          ? `<section class="cm-cat">
+               <div class="cm-cat__head">
+                 <h2 class="cm-cat__name">${escape(content.menu.categoryNoCategory)}</h2>
+                 <span class="cm-cat__count">${escape(String(sueltos.length))}</span>
+               </div>
+               <ul class="cm-prods">${sueltos.map(prodHTML).join("")}</ul>
+             </section>`
+          : ""
+      }`;
+  }
 
   return `
     <div class="cm-tab cm-tab--menu">
 
       <div class="cm-toolbar">
         <span class="cm-toolbar__count">${escape(productsCount(total))}</span>
-        ${
-          total > 0
-            ? `<button type="button" class="cm-btn cm-btn--sm" data-cm-nuevo-producto>
-                 ${ico.plus}<span>${escape(content.menu.cta)}</span>
-               </button>`
-            : ""
-        }
+        <span class="cm-toolbar__actions">
+          <button type="button" class="cm-btn cm-btn--ghost cm-btn--sm" data-cm-nueva-categoria>
+            ${ico.plus}<span>${escape(content.menu.newCategory)}</span>
+          </button>
+          ${
+            total > 0
+              ? `<button type="button" class="cm-btn cm-btn--sm" data-cm-nuevo-producto>
+                   ${ico.plus}<span>${escape(content.menu.cta)}</span>
+                 </button>`
+              : ""
+          }
+        </span>
       </div>
 
-      ${
-        total === 0
-          ? `<div class="cm-empty">
-               <span class="cm-empty__ico" aria-hidden="true">${ico.menu}</span>
-               <h2 class="cm-empty__title">${escape(content.menu.empty)}</h2>
-               <p class="cm-empty__lead">${escape(content.menu.emptyLead)}</p>
-               <button type="button" class="cm-btn" data-cm-nuevo-producto>
-                 ${ico.plus}<span>${escape(content.menu.cta)}</span>
-               </button>
-             </div>`
-          : `<ul class="cm-prods">
-               ${productos.map(prodHTML).join("")}
-             </ul>`
-      }
+      ${categoriaFormHTML()}
+
+      ${cuerpo}
 
       <p class="cm-msg" data-cm-msg role="status" hidden></p>
     </div>`;
+}
+
+/* Formulario en línea para crear o renombrar una categoría */
+function categoriaFormHTML() {
+  return `
+    <form class="cm-cat-form" data-cm-cat-form hidden>
+      <label class="cm-field">
+        <span class="cm-field__label">${escape(content.menu.newCategory)}</span>
+        <input class="cm-input" name="nombre" type="text" maxlength="40" required
+          autocomplete="off" placeholder="${escape(content.menu.categoryNamePlaceholder)}" />
+      </label>
+      <div class="cm-cat-form__actions">
+        <button type="submit" class="cm-btn cm-btn--sm" data-cm-cat-submit>
+          <span>${escape(content.menu.categorySave)}</span>
+        </button>
+        <button type="button" class="cm-btn cm-btn--ghost cm-btn--sm" data-cm-cat-cancel>
+          <span>${escape(content.cancel)}</span>
+        </button>
+        <button type="button" class="cm-link-danger" data-cm-cat-del hidden>
+          <span>${escape(content.menu.categoryDelete)}</span>
+        </button>
+      </div>
+    </form>`;
 }
 
 /** Un producto del menú: foto, nombre, precio, disponible/agotado */

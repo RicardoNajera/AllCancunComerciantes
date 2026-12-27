@@ -137,6 +137,17 @@ export const content = {
     deleteCta: "Quitar del menú",
     editCta: "Editar producto",
     priceEmpty: "Sin precio",
+
+    /* --- Categorías: el dueño ordena su tienda a su criterio --- */
+    newCategory: "Nueva categoría",
+    categoryNamePlaceholder: "Ej. Bebidas, Postres, Combos",
+    categorySave: "Crear categoría",
+    categorySaveEdit: "Guardar nombre",
+    categoryDelete: "Eliminar categoría",
+    categoryDeleteArm: "Toca otra vez para eliminarla",
+    categoryEmpty: "Sin productos en esta categoría",
+    categoryNoCategory: "Sin categoría",
+    categoryEditAria: "Editar categoría",
   },
 
   productFormTitle: "Nuevo producto",
@@ -156,6 +167,11 @@ export const content = {
       label: "Descripción",
       placeholder: "Qué lleva",
       hint: "Opcional. Ayuda a que lo elijan.",
+    },
+    categoria: {
+      label: "Categoría",
+      none: "Sin categoría",
+      hint: "Así tus clientes encuentran tus productos ordenados.",
     },
   },
   productSave: "Guardar producto",

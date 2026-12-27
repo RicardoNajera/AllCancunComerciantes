@@ -223,7 +223,86 @@ const PRODUCTO_FIELDS = [
   "foto_url",
   "disponible",
   "orden",
+  "categoria_id",
 ].join(",");
+
+/* ---- Categorías del menú (las crea cada negocio a su gusto) ---- */
+
+const CATEGORIA_FIELDS = ["id", "negocio_id", "nombre", "orden", "creado_en"].join(",");
+
+/** Categorías del negocio, en el orden en que las creó. */
+export async function getCategorias(negocioId) {
+  const supabase = await getSupabase();
+  if (!supabase || !negocioId) return { categorias: [], error: null };
+
+  const { data, error } = await supabase
+    .from("categorias_menu")
+    .select(CATEGORIA_FIELDS)
+    .eq("negocio_id", negocioId)
+    .order("orden", { ascending: true })
+    .order("creado_en", { ascending: true });
+
+  return { categorias: data || [], error: error?.message || null };
+}
+
+/** Crea una categoría con el nombre que escribió el dueño. */
+export async function crearCategoria(negocioId, nombre) {
+  const supabase = await getSupabase();
+  if (!supabase || !negocioId) return { categoria: null, error: "Sin sesión." };
+
+  const limpio = String(nombre || "").trim();
+  if (limpio.length < 2 || limpio.length > 40) {
+    return { categoria: null, error: "Escribe un nombre de 2 a 40 letras." };
+  }
+
+  const { data, error } = await supabase
+    .from("categorias_menu")
+    .insert({ negocio_id: negocioId, nombre: limpio })
+    .select(CATEGORIA_FIELDS)
+    .maybeSingle();
+
+  if (error && /duplicate|unique/i.test(error.message || "")) {
+    return { categoria: null, error: "Ya tienes una categoría con ese nombre." };
+  }
+
+  return { categoria: data || null, error: error?.message || null };
+}
+
+/** Renombra una categoría (los productos no se mueven). */
+export async function renombrarCategoria(categoriaId, nombre) {
+  const supabase = await getSupabase();
+  if (!supabase || !categoriaId) return { categoria: null, error: "Sin sesión." };
+
+  const limpio = String(nombre || "").trim();
+  if (limpio.length < 2 || limpio.length > 40) {
+    return { categoria: null, error: "Escribe un nombre de 2 a 40 letras." };
+  }
+
+  const { data, error } = await supabase
+    .from("categorias_menu")
+    .update({ nombre: limpio })
+    .eq("id", categoriaId)
+    .select(CATEGORIA_FIELDS)
+    .maybeSingle();
+
+  if (error && /duplicate|unique/i.test(error.message || "")) {
+    return { categoria: null, error: "Ya tienes una categoría con ese nombre." };
+  }
+
+  return { categoria: data || null, error: error?.message || null };
+}
+
+/**
+ * Borra la categoría. Los productos NO se borran: la base los deja
+ * "Sin categoría" (categoria_id → null).
+ */
+export async function borrarCategoria(categoriaId) {
+  const supabase = await getSupabase();
+  if (!supabase || !categoriaId) return { error: "Sin sesión." };
+
+  const { error } = await supabase.from("categorias_menu").delete().eq("id", categoriaId);
+  return { error: error?.message || null };
+}
 
 /** Menú completo del negocio, en el orden que puso el dueño. */
 export async function getProductos(negocioId) {
@@ -259,6 +338,7 @@ export async function crearProducto(negocioId, datos) {
       descripcion: String(datos.descripcion || "").trim() || null,
       precio_centavos: precio,
       disponible: true,
+      categoria_id: String(datos.categoria_id || "").trim() || null,
     })
     .select(PRODUCTO_FIELDS)
     .maybeSingle();
@@ -283,6 +363,7 @@ export async function actualizarProducto(productoId, datos) {
       nombre,
       descripcion: String(datos.descripcion || "").trim() || null,
       precio_centavos: precio,
+      categoria_id: String(datos.categoria_id || "").trim() || null,
     })
     .eq("id", productoId)
     .select(PRODUCTO_FIELDS)
