@@ -19,6 +19,11 @@ import {
   getSession,
   onAuthChange,
 } from "./features/shared/supabase.js";
+import { iniciarBotonInstalar } from "./features/shared/instalar-app.js";
+
+/* Botón de instalar: píldora fija abajo, siempre visible (como All Cancún).
+   Va antes que nada para escuchar beforeinstallprompt a tiempo. */
+iniciarBotonInstalar();
 
 const screen = document.getElementById("app-screen");
 const topbar = document.getElementById("app-topbar");

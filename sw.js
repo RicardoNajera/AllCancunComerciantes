@@ -6,7 +6,7 @@
  * en cuanto haya conexión.
  */
 
-const CACHE_VERSION = "v14";
+const CACHE_VERSION = "v15";
 const CACHE_NAME = `all-cancun-comercios-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -19,6 +19,7 @@ const APP_SHELL = [
   "./styles/base.css",
   "./styles/panel.css",
   "./features/shared/supabase.js",
+  "./features/shared/instalar-app.js",
   "./features/shared/escape.js",
   "./features/shared/negocio.js",
   "./features/shared/imagen.js",
